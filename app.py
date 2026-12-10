@@ -82,7 +82,7 @@ st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 # 2. Carregamento dos Dados com Cache
 @st.cache_data(show_spinner=False)
-def get_dashboard_data(folder_path=".", cache_key="v7_outubro_2026_oficial"):
+def get_dashboard_data(folder_path=".", cache_key="v10_novembro_2026_vinculos"):
     return load_all_dashboard_data(folder_path=folder_path)
 
 # Sidebar: Logo e Identidade Visual DefenDelas
@@ -111,7 +111,7 @@ if is_admin:
 if uploaded_files:
     raw_data = load_all_dashboard_data(folder_path=".", uploaded_files=uploaded_files)
 else:
-    raw_data = get_dashboard_data(".", cache_key="v7_outubro_2026_oficial")
+    raw_data = get_dashboard_data(".", cache_key="v10_novembro_2026_vinculos")
 
 df_forms_raw = raw_data.get('formularios', pd.DataFrame())
 if not df_forms_raw.empty and 'municipio' in df_forms_raw.columns:
@@ -127,15 +127,15 @@ if not df_atend_raw.empty:
     df_atend_raw = df_atend_raw[~df_atend_raw['categoria_modalidade'].str.lower().str.contains('vídeo|video')].copy()
 
 # Indicadores Oficiais Consolidados de Mulheres Únicas Atendidas (CEDEM 2026 - LGPD)
-total_mulheres_unicas = int(df_consol['Mulheres_Atendidas'].sum()) if not df_consol.empty else 267
+total_mulheres_unicas = int(df_consol['Mulheres_Atendidas'].sum()) if not df_consol.empty else 308
 mask_jud = df_consol['Categoria_Atendimento'].str.contains('com judicializa', case=False, na=False)
 mask_sem_jud = df_consol['Categoria_Atendimento'].str.contains('sem judicializa|orienta', case=False, na=False)
 
-total_com_jud = int(df_consol[mask_jud]['Mulheres_Atendidas'].sum()) if mask_jud.any() else 170
-total_sem_jud = int(df_consol[mask_sem_jud]['Mulheres_Atendidas'].sum()) if mask_sem_jud.any() else 97
+total_com_jud = int(df_consol[mask_jud]['Mulheres_Atendidas'].sum()) if mask_jud.any() else 199
+total_sem_jud = int(df_consol[mask_sem_jud]['Mulheres_Atendidas'].sum()) if mask_sem_jud.any() else 109
 
-pct_com_jud = (total_com_jud / total_mulheres_unicas * 100) if total_mulheres_unicas > 0 else 63.7
-pct_sem_jud = (total_sem_jud / total_mulheres_unicas * 100) if total_mulheres_unicas > 0 else 36.3
+pct_com_jud = (total_com_jud / total_mulheres_unicas * 100) if total_mulheres_unicas > 0 else 64.6
+pct_sem_jud = (total_sem_jud / total_mulheres_unicas * 100) if total_mulheres_unicas > 0 else 35.4
 
 if df_forms_raw.empty and df_atend_raw.empty and df_pet_raw.empty:
     st.error("Nenhuma planilha válida foi encontrada na pasta ou nos arquivos carregados.")
@@ -322,7 +322,7 @@ with tabs[0]:
         y='Categoria',
         orientation='h',
         text='Rótulo',
-        title="Distribuição das mulheres únicas atendidas (Total: 267)",
+        title=f"Distribuição das mulheres únicas atendidas (Total: {total_mulheres_unicas})",
         color='Categoria',
         color_discrete_map={
             'Atendidas com judicialização': BRAND_PURPLE,
@@ -347,7 +347,7 @@ with tabs[0]:
     months_data = [
         ('2026-03', 'Março'), ('2026-04', 'Abril'), ('2026-05', 'Maio'),
         ('2026-06', 'Junho'), ('2026-07', 'Julho'), ('2026-08', 'Agosto'),
-        ('2026-09', 'Setembro'), ('2026-10', 'Outubro')
+        ('2026-09', 'Setembro'), ('2026-10', 'Outubro'), ('2026-11', 'Novembro')
     ]
     months_codes = [m[0] for m in months_data]
     months_names = [m[1] for m in months_data]
@@ -420,14 +420,28 @@ with tabs[0]:
 with tabs[1]:
     st.caption("Acompanhamento das atividades operacionais de suporte continuado por telefone e WhatsApp.")
     
+    total_tel = int((df_atend_raw['categoria_modalidade'] == 'Telefone (mensagem)').sum()) if not df_atend_raw.empty else 0
+    dias_ativos = int(df_atend_raw['data_apenas'].nunique()) if not df_atend_raw.empty else 0
+    semanas_uteis = dias_ativos / 5.0
+    semanas_uteis_int = int(round(semanas_uteis))
+    media_diaria = (total_tel / dias_ativos) if dias_ativos > 0 else 0.0
+    media_semanal = (total_tel / semanas_uteis) if semanas_uteis > 0 else 0.0
+    acomp_por_assistida = (total_tel / total_mulheres_unicas) if total_mulheres_unicas > 0 else 0.0
+
+    def _fmt_int(v):
+        return f"{int(v):,}".replace(",", ".")
+
+    def _fmt_dec(v):
+        return f"{v:.1f}".replace(".", ",")
+
     # Linha Exclusiva de KPIs Operacionais (Sem repetição de cards da Aba 1)
     k_sub1, k_sub2, k_sub3 = st.columns(3)
     with k_sub1:
-        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PURPLE_DARK};"><div class="kpi-title">Média diária (Telefone/WhatsApp)</div><div class="kpi-value">12,2</div><div class="kpi-subtitle">Contatos por dia com atividades • 60,8 por semana</div></div>""", unsafe_allow_html=True)
+        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PURPLE_DARK};"><div class="kpi-title">Média diária (Telefone/WhatsApp)</div><div class="kpi-value">{_fmt_dec(media_diaria)}</div><div class="kpi-subtitle">Contatos por dia com atividades • {_fmt_dec(media_semanal)} por semana</div></div>""", unsafe_allow_html=True)
     with k_sub2:
-        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PURPLE};"><div class="kpi-title">Acompanhamento por assistida</div><div class="kpi-value">7,5</div><div class="kpi-subtitle">Contatos de suporte por mulher atendida (267 assistidas)</div></div>""", unsafe_allow_html=True)
+        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PURPLE};"><div class="kpi-title">Acompanhamento por assistida</div><div class="kpi-value">{_fmt_dec(acomp_por_assistida)}</div><div class="kpi-subtitle">Contatos de suporte por mulher atendida ({_fmt_int(total_mulheres_unicas)} assistidas)</div></div>""", unsafe_allow_html=True)
     with k_sub3:
-        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PEACH_DEEP};"><div class="kpi-title">Período de atuação contínua</div><div class="kpi-value">33 semanas</div><div class="kpi-subtitle">165 dias com atividades registradas (Março a Outubro/2026)</div></div>""", unsafe_allow_html=True)
+        st.markdown(f"""<div class="kpi-card" style="border-left: 4px solid {BRAND_PEACH_DEEP};"><div class="kpi-title">Período de atuação contínua</div><div class="kpi-value">{semanas_uteis_int} semanas</div><div class="kpi-subtitle">{_fmt_int(dias_ativos)} dias com atividades registradas (Março a Novembro/2026)</div></div>""", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
@@ -462,9 +476,9 @@ with tabs[1]:
             📞 Dinâmica de acompanhamento contínuo por telefone e mensagens (WhatsApp)
         </h4>
         <p style="margin: 0 0 0.6rem 0; font-size: 0.93rem; color: #1F2937; line-height: 1.55;">
-            No período analisado (março a outubro de 2026), foram registradas <b>2.006 interações por telefone e mensagens de texto/áudio (WhatsApp)</b> ao longo de <b>165 dias com atividades</b> (aproximadamente 33 semanas úteis). Esse total bruto representa os retornos periódicos, esclarecimento de dúvidas processuais e o acompanhamento contínuo individualizado das <b>267 mulheres atendidas</b>, resultando nas médias operacionais de <b>12,2 contatos por dia útil</b> (60,8 contatos por semana) e aproximadamente <b>7,5 contatos de acompanhamento contínuo por mulher atendida</b>.
+            No período analisado (março a novembro de 2026), foram registradas <b>{_fmt_int(total_tel)} interações por telefone e mensagens de texto/áudio (WhatsApp)</b> ao longo de <b>{_fmt_int(dias_ativos)} dias com atividades</b> (aproximadamente {semanas_uteis_int} semanas úteis). Esse total bruto representa os retornos periódicos, esclarecimento de dúvidas processuais e o acompanhamento contínuo individualizado das <b>{_fmt_int(total_mulheres_unicas)} mulheres atendidas</b>, resultando nas médias operacionais de <b>{_fmt_dec(media_diaria)} contatos por dia útil</b> ({_fmt_dec(media_semanal)} contatos por semana) e aproximadamente <b>{_fmt_dec(acomp_por_assistida)} contatos de acompanhamento contínuo por mulher atendida</b>.
         </p>
-        <p style="margin: 0; font-size: 0.88rem; color: #4B5563; line-height: 1.5; font-style: italic; border-top: 1px dashed #D1D5DB; padding-top: 0.65rem;">
+        <p style="margin: 0; font-size: 0.88rem; color: #374151; line-height: 1.5; font-style: italic; border-top: 1px dashed #D1D5DB; padding-top: 0.65rem;">
             <b>Relação entre porta de entrada e retornos:</b> Os formulários de acolhimento representam a porta de entrada formal para novos casos no serviço. A partir desse primeiro contato, cada mulher assistida gera múltiplos contatos de retorno e acompanhamento ao longo dos meses.
         </p>
     </div>
@@ -495,7 +509,7 @@ with tabs[2]:
         st.markdown("<br>", unsafe_allow_html=True)
 
         # Gráfico 1: Evolução Mensal de Petições
-        meses_ordem_nomes = ['Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro']
+        meses_ordem_nomes = ['Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro']
         df_pt_mes = df_pet['mes_nome'].value_counts().reindex(meses_ordem_nomes).fillna(0).reset_index()
         df_pt_mes.columns = ['Mês', 'Petições']
         fig_pt_mes = px.bar(
@@ -844,7 +858,7 @@ with tabs[5]:
         fig_agr.update_layout(yaxis={'autorange': 'reversed', 'automargin': True}, **PLOTLY_LAYOUT)
         apply_chart_theme(fig_agr, left_margin=240)
         st.plotly_chart(fig_agr, use_container_width=True)
-        st.caption("Nota: A categoria **'Não informado / Encaminhamento externo'** reúne os casos em que o vínculo não foi detalhado por se tratar de encaminhamento da mulher para a Defensoria Pública da sua comarca de residência ou por envolver solicitação de serviço fora do escopo de atendimento do projeto.")
+        st.caption("Nota: A categoria **'Não informado / Sem especificação'** reúne os casos em que o vínculo não foi detalhado (como encaminhamentos externos ou solicitações fora do escopo do projeto).")
     else:
         st.info("Nenhum dado de violência encontrado para os filtros selecionados.")
 
@@ -861,49 +875,15 @@ with tabs[6]:
         df_canal['Porcentagem'] = (df_canal['Total'] / tot_canal * 100).round(1) if tot_canal > 0 else 0
         df_canal['Texto'] = df_canal.apply(lambda r: f"{r['Total']} ({r['Porcentagem']}%)", axis=1)
 
-        col_c1, col_c2 = st.columns(2)
-        with col_c1:
-            fig_canal = px.bar(
-                df_canal, x='Total', y='Canal de Acesso', orientation='h',
-                text='Texto', title="Volume de solicitações por porta de entrada",
-                color='Total', color_continuous_scale=GREEN_SCALE
-            )
-            fig_canal.update_traces(textposition='outside', cliponaxis=False)
-            fig_canal.update_layout(yaxis={'autorange': 'reversed', 'automargin': True}, **PLOTLY_LAYOUT)
-            apply_chart_theme(fig_canal, left_margin=260)
-            st.plotly_chart(fig_canal, use_container_width=True)
-            
-        with col_c2:
-            fig_canal_pie = px.pie(
-                df_canal, names='Canal de Acesso', values='Total', hole=0.45,
-                title="Proporção dos canais de encaminhamento",
-                color_discrete_sequence=COLOR_PALETTE
-            )
-            fig_canal_pie.update_traces(
-                textinfo='percent',
-                textposition='inside',
-                insidetextorientation='radial',
-                hovertemplate="<b>%{label}</b><br>Total: %{value} mulheres<br>Proporção: %{percent}<extra></extra>"
-            )
-            fig_canal_pie.update_layout(
-                legend=dict(
-                    orientation="h",
-                    yanchor="top",
-                    y=-0.12,
-                    xanchor="center",
-                    x=0.5,
-                    font=dict(family='Plus Jakarta Sans, sans-serif', size=11, color=BRAND_PURPLE_DARK)
-                ),
-                **PLOTLY_LAYOUT
-            )
-            apply_chart_theme(fig_canal_pie, bottom_margin=120)
-            st.plotly_chart(fig_canal_pie, use_container_width=True)
-            
-        st.markdown("#### Detalhamento das portas de entrada e encaminhamentos")
-        df_canal_tab = df_canal[['Canal de Acesso', 'Total', 'Porcentagem']].copy()
-        df_canal_tab['Proporção (%)'] = df_canal_tab['Porcentagem'].astype(str) + '%'
-        df_canal_tab = df_canal_tab[['Canal de Acesso', 'Total', 'Proporção (%)']]
-        st.dataframe(df_canal_tab, use_container_width=True, hide_index=True)
+        fig_canal = px.bar(
+            df_canal, x='Total', y='Canal de Acesso', orientation='h',
+            text='Texto', title="Volume de solicitações por porta de entrada",
+            color='Total', color_continuous_scale=GREEN_SCALE
+        )
+        fig_canal.update_traces(textposition='outside', cliponaxis=False)
+        fig_canal.update_layout(yaxis={'autorange': 'reversed', 'automargin': True}, **PLOTLY_LAYOUT)
+        apply_chart_theme(fig_canal, left_margin=260)
+        st.plotly_chart(fig_canal, use_container_width=True)
     else:
         st.info("Nenhum dado de canais de acesso encontrado para os filtros selecionados.")
 

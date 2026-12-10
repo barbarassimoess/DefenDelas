@@ -15,8 +15,8 @@ import numpy as np
 from datetime import datetime
 
 # Data de corte do painel: nenhum registro após esta data deve ser exibido
-# (o painel considera atendimentos/formulários até 31/10/2026)
-DATA_CUTOFF = pd.Timestamp('2026-10-31 23:59:59')
+# (o painel considera atendimentos/formulários até 30/11/2026)
+DATA_CUTOFF = pd.Timestamp('2026-11-30 23:59:59')
 
 # Coordenadas e Regiões de Municípios de Santa Catarina e Principais Cidades
 CITIES_DB = {
@@ -75,6 +75,11 @@ CITIES_DB = {
     'Trombudo Central': {'lat': -27.2978, 'lon': -49.7919, 'regiao': 'Vale do Itajaí'},
     'Luís Alves': {'lat': -26.7214, 'lon': -48.9328, 'regiao': 'Vale do Itajaí'},
     'Imbuia': {'lat': -27.4914, 'lon': -49.7153, 'regiao': 'Vale do Itajaí'},
+    'Bombinhas': {'lat': -27.1419, 'lon': -48.5169, 'regiao': 'Vale do Itajaí'},
+    'Ilhota': {'lat': -26.8994, 'lon': -48.8286, 'regiao': 'Vale do Itajaí'},
+    'Doutor Pedrinho': {'lat': -26.7167, 'lon': -49.4833, 'regiao': 'Vale do Itajaí'},
+    'Presidente Getúlio': {'lat': -27.0492, 'lon': -49.6228, 'regiao': 'Vale do Itajaí'},
+    'Braço do Trombudo': {'lat': -27.3608, 'lon': -49.8889, 'regiao': 'Vale do Itajaí'},
     
     'Criciúma': {'lat': -28.6775, 'lon': -49.3703, 'regiao': 'Sul Catarinense'},
     'Tubarão': {'lat': -28.4736, 'lon': -49.0072, 'regiao': 'Sul Catarinense'},
@@ -100,6 +105,8 @@ CITIES_DB = {
     'Morro da Fumaça': {'lat': -28.6508, 'lon': -49.2131, 'regiao': 'Sul Catarinense'},
     'Balneário Arroio do Silva': {'lat': -28.9839, 'lon': -49.4189, 'regiao': 'Sul Catarinense'},
     'Balneário Rincão': {'lat': -28.8317, 'lon': -49.2350, 'regiao': 'Sul Catarinense'},
+    'Cocal do Sul': {'lat': -28.6011, 'lon': -49.3264, 'regiao': 'Sul Catarinense'},
+    'São João do Sul': {'lat': -29.2225, 'lon': -49.8117, 'regiao': 'Sul Catarinense'},
     
     'Lages': {'lat': -27.8158, 'lon': -50.3261, 'regiao': 'Serrana'},
     'Curitibanos': {'lat': -27.2831, 'lon': -50.5842, 'regiao': 'Serrana'},
@@ -272,6 +279,13 @@ def normalize_city(raw_name):
         'balneario rincao': 'Balneário Rincão',
         'rincao': 'Balneário Rincão',
         'jupia': 'Jupiá',
+        'bombinhas': 'Bombinhas',
+        'ilhota': 'Ilhota',
+        'doutor pedrinho': 'Doutor Pedrinho',
+        'presidente getulio': 'Presidente Getúlio',
+        'braco do trombudo': 'Braço do Trombudo',
+        'cocal do sul': 'Cocal do Sul',
+        'sao joao do sul': 'São João do Sul',
     }
     
     for key, std_name in sorted(synonyms.items(), key=lambda x: len(x[0]), reverse=True):
@@ -388,40 +402,59 @@ def extract_agressor_items(val):
     if pd.isna(val) or not str(val).strip():
         return ['Não informado / Sem especificação']
     s = remove_accents(str(val)).lower().strip()
-    if any(k in s for k in ['site da defensoria', 'nan', 'none', 'nao informado', 'nao se aplica']):
+    if any(k in s for k in ['site da defensoria', 'nan', 'none', 'nao informado', 'nao se aplica', 'colegas', 'pela delegacia']):
         return ['Não informado / Sem especificação']
-        
+
     items = []
-    
-    # Ex-companheiro(a)
-    if any(k in s for k in ['ex-companheir', 'ex companheir', 'excompanheir', 'ex-marid', 'exmarid', 'ex-namorad', 'exnamorad', 'ex-espos', 'ex-conjuge', 'ex-companhiro']):
+
+    # Caso especial: novo(a) companheiro(a) de ex-companheiro(a)
+    if 'ex-companheiro de sua ex-companheira' in s or 'ex-companheira de ex-companheiro' in s:
         items.append('Ex-companheiro(a) / Ex-marido')
-    elif 'primo/ex-companheiro' in s or 'ex-companheiro de sua ex-companheira' in s:
-        items.append('Ex-companheiro(a) / Ex-marido')
-        
-    # Companheiro(a) atual
-    if any(k in s for k in ['companheir', 'marido', 'namorad', 'espos', 'conjuge']) and 'ex' not in s:
-        items.append('Companheiro / Cônjuge (atual)')
-        
-    # Genitores / Pais
-    if 'genitor' in s or 'mae' in s or (re.search(r'\b(genitor|pai)\b', s) or 'genitor e genitora' in s or 'genitor/pai' in s):
-        items.append('Genitor(a) (Pai/Mãe)')
-        
-    # Filhos
-    if 'filha' in s or 'filh' in s:
+    else:
+        ex_partner_pat = r'(ex[-\s]*(?:companheir[oa]?|companhiro|companheio|marid[oa]?|namorad[oa]?|espos[oa]?|conjuge))'
+        if re.search(ex_partner_pat, s):
+            items.append('Ex-companheiro(a) / Ex-marido')
+
+        # Companheiro(a) atual (removendo antes menções a ex-parceiro para evitar falso positivo)
+        s_sem_ex = re.sub(ex_partner_pat, ' ', s)
+        if re.search(r'\b(companheir[oa]?|companhiro|marido|namorad[oa]?|espos[oa]?|conjuge)\b', s_sem_ex):
+            items.append('Companheiro / Cônjuge (atual)')
+
+    # Vínculos familiares e outros vínculos individualizados
+    if re.search(r'\b(genitor|pai)\b', s):
+        items.append('Pai (Genitor)')
+    if re.search(r'\b(genitora|mae)\b', s):
+        items.append('Mãe (Genitora)')
+    if re.search(r'\bfilh[oa]s?\b', s):
         items.append('Filho(a)')
-        
-    # Irmãos e Sobrinhos
-    if 'irma' in s or 'irmao' in s:
+    if re.search(r'\birma[o]?s?\b', s):
         items.append('Irmão/Irmã')
-        
-    # Outros familiares / Parentes (sogro, cunhado, etc.)
-    if any(k in s for k in ['sogr', 'cunhad', 'prim', 'tio', 'net', 'nora', 'genro', 'parent', 'familiar']):
-        items.append('Outros familiares / Parentes (sogro, cunhado, etc.)')
-        
+    if re.search(r'\bti[oa]s?\b', s):
+        items.append('Tio(a)')
+    if re.search(r'\b(ex[-\s]*)?sogr[oa]s?\b', s):
+        items.append('Sogro / Ex-sogro')
+    if re.search(r'\bcunhad[oa]s?\b', s):
+        items.append('Cunhado(a)')
+    if re.search(r'\bprim[oa]s?\b', s):
+        items.append('Primo(a)')
+    if re.search(r'\bgenro\b', s):
+        items.append('Genro')
+    if re.search(r'\bnora\b', s):
+        items.append('Nora')
+    if re.search(r'\bsobrinh[oa]s?\b', s):
+        items.append('Sobrinho(a)')
+    if re.search(r'\bpadrasto\b', s):
+        items.append('Padrasto')
+    if re.search(r'\bnet[oa]s?\b', s):
+        items.append('Neto(a)')
+    if re.search(r'\bex[-\s]*amig[oa]s?\b', s):
+        items.append('Ex-amigo(a)')
+    if any(k in s for k in ['familiar', 'parent']):
+        items.append('Outros familiares (sem especificação)')
+
     if not items:
         items.append('Outros vínculos informados')
-        
+
     seen = set()
     uniq = [it for it in items if not (it in seen or seen.add(it))]
     return uniq
@@ -688,7 +721,7 @@ def load_all_data(folder_path='.', uploaded_files=None):
 
     combined = enrich_dataframe(combined)
 
-    # Considerar apenas registros até 31/08/2026
+    # Considerar apenas registros até DATA_CUTOFF (30/11/2026)
     if 'municipio' in combined.columns:
         combined = combined[combined['municipio'].astype(str).str.lower() != 'manaus'].copy()
 
@@ -768,11 +801,11 @@ def categorize_atendimento_modalidade(val):
     if not val or pd.isna(val):
         return 'Outros'
     s = str(val).lower()
-    if 'telefone' in s or 'whatsapp' in s:
+    if any(k in s for k in ['telefone', 'telefonfe', 'telrdone', 'telerfone', 'telefonte', 'telefona', 'telfone', 'dtelefone', 'whatsapp']):
         return 'Telefone (mensagem)'
     if 'vídeo' in s or 'video' in s:
         return 'Atendimento por vídeo'
-    if 'e-mail' in s or 'email' in s:
+    if 'e-mail' in s or 'email' in s or 'e-amil' in s:
         return 'E-mail'
     if 'presencial' in s:
         return 'Atendimento presencial'
@@ -861,7 +894,7 @@ def load_atendimentos_data(folder_path='.', uploaded_files=None):
         
     combined = pd.concat(all_dfs, ignore_index=True)
 
-    # Considerar atendimentos até 30/09/2026
+    # Considerar atendimentos até DATA_CUTOFF (30/11/2026)
     if 'data' in combined.columns:
         combined = combined[
             combined['data'].isna() | (combined['data'] <= DATA_CUTOFF)
@@ -880,18 +913,18 @@ def categorize_peticao_tipo(val):
     # 2. Descumprimento de MPU (inclui pedidos de prisão)
     if 'descumprimento' in s or 'prisao' in s:
         return 'Petições de descumprimento de MPU'
-    # 3. Pedidos de MPU (iniciais e incidentais)
-    if 'mpu' in s and 'revoga' not in s:
-        return 'Pedidos de medidas protetivas de urgência - MPU'
-    # 4. Pedidos de habilitação nos autos (exclusivamente habilitação pura)
-    if 'habilita' in s and 'diversas' not in s and 'mpu' not in s:
-        return 'Pedidos de habilitação nos autos'
-    # 5. Revogação / Flexibilização de MPU
-    if 'revoga' in s or 'flexibilizacao' in s:
-        return 'Pedidos de revogação/flexibilização de MPU'
-    # 6. Recursos (Agravos, apelações, embargos, contrarrazões, RESE)
+    # 3. Recursos (Agravos, apelações, embargos, contrarrazões, RESE)
     if any(k in s for k in ['agravo', 'apelac', 'embargo', 'contrarrazoes', 'rese', 'recurso']):
         return 'Recursos (Agravos, apelações, etc.)'
+    # 4. Pedidos de MPU (iniciais e incidentais)
+    if 'mpu' in s and 'revoga' not in s:
+        return 'Pedidos de medidas protetivas de urgência - MPU'
+    # 5. Pedidos de habilitação nos autos (exclusivamente habilitação pura)
+    if 'habilita' in s and 'diversas' not in s and 'mpu' not in s:
+        return 'Pedidos de habilitação nos autos'
+    # 6. Revogação / Flexibilização de MPU
+    if 'revoga' in s or 'flexibilizacao' in s:
+        return 'Pedidos de revogação/flexibilização de MPU'
     # 7. Petições diversas / manifestações intermediárias
     return 'Petições diversas / manifestações intermediárias'
 
@@ -972,11 +1005,11 @@ def load_peticoes_data(folder_path='.', uploaded_files=None):
 def load_consolidated_mulheres_data(folder_path='.', uploaded_files=None):
     """
     Carrega a base oficial consolidada e deduplicada de mulheres atendidas
-    do arquivo Dados_Consolidados_Anonimizados_CEDEM_2026_v3.xlsx (aba Base_BI).
+    do arquivo Dados_Consolidados_Anonimizados_CEDEM_2026_Novembro.xlsx (aba Base_BI).
     Garante conformidade com a LGPD e indicadores oficiais de mulheres únicas.
     """
     import glob
-    target_filename = 'Dados_Consolidados_Anonimizados_CEDEM_2026_v3.xlsx'
+    target_filename = 'Dados_Consolidados_Anonimizados_CEDEM_2026_Novembro.xlsx'
     candidates = []
     
     if uploaded_files:
@@ -1033,7 +1066,7 @@ def load_consolidated_mulheres_data(folder_path='.', uploaded_files=None):
             'Atendidas com judicialização',
             'Atendidas sem judicialização (apenas orientação)'
         ],
-        'Mulheres_Atendidas': [170, 97]
+        'Mulheres_Atendidas': [199, 109]
     })
 
 def load_all_dashboard_data(folder_path='.', uploaded_files=None):

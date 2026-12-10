@@ -8,13 +8,15 @@ Identidade Visual: DefenDelas — "Ao seu lado, quando você mais precisa."
 # Paleta oficial da marca DefenDelas (extraída do logo)
 # ------------------------------------------------------------------
 BRAND_PURPLE       = "#654D9D"   # Roxo principal
-BRAND_PURPLE_DARK  = "#4A3873"   # Roxo escuro (gradientes/contraste)
+BRAND_PURPLE_DARK  = "#322254"   # Roxo escuro (alto contraste para textos)
 BRAND_PURPLE_LIGHT = "#8B7BB8"   # Roxo claro / lavanda
 BRAND_GREEN        = "#9EC44D"   # Verde principal
-BRAND_GREEN_DARK    = "#7CA33A"  # Verde escuro
-BRAND_PEACH         = "#FCE6DB"  # Pêssego / creme (fundo suave)
-BRAND_PEACH_DEEP     = "#E8A87C" # Pêssego mais saturado (para gráficos)
-BRAND_OFFWHITE       = "#FBFBFB"
+BRAND_GREEN_DARK   = "#7CA33A"   # Verde escuro (gráficos/bordas)
+TEXT_GREEN_DARK    = "#3A5714"   # Verde escuro de alto contraste para textos
+TEXT_DARK          = "#2D1F4D"   # Roxo bem escuro para leitura nítida
+BRAND_PEACH        = "#FCE6DB"   # Pêssego / creme (fundo suave)
+BRAND_PEACH_DEEP   = "#E8A87C"   # Pêssego mais saturado (para gráficos)
+BRAND_OFFWHITE     = "#FBFBFB"
 
 CUSTOM_CSS = f"""
 <style>
@@ -35,28 +37,32 @@ CUSTOM_CSS = f"""
 
     /* Textos gerais e parágrafos */
     p, span, div {{
-        color: {BRAND_PURPLE_DARK};
+        color: {TEXT_DARK};
     }}
 
     /* Subtítulos e legendas do Streamlit sempre em roxo escuro bem legível */
-    .stCaption, [data-testid="stCaptionContainer"], .stMarkdown small, small {{
-        color: {BRAND_PURPLE_DARK} !important;
+    .stCaption, .stCaption *, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *, .stMarkdown small, small {{
+        color: {TEXT_DARK} !important;
         font-size: 0.88rem !important;
         font-weight: 600 !important;
-        opacity: 0.95 !important;
+        opacity: 1 !important;
         line-height: 1.4 !important;
     }}
 
-    /* Rótulos de campos, seletores e filtros */
-    label, [data-testid="stWidgetLabel"] label, [data-testid="stWidgetLabel"] p, .stWidgetLabel p {{
-        color: {BRAND_PURPLE_DARK} !important;
+    /* Rótulos de campos, seletores, rádios, toggles e filtros */
+    label, [data-testid="stWidgetLabel"] label, [data-testid="stWidgetLabel"] p, .stWidgetLabel p,
+    [data-testid="stRadio"] label, [data-testid="stRadio"] p,
+    [data-testid="stToggle"] label, [data-testid="stToggle"] p,
+    [data-testid="stCheckbox"] label, [data-testid="stCheckbox"] p {{
+        color: {TEXT_DARK} !important;
         font-weight: 700 !important;
         font-size: 0.92rem !important;
+        opacity: 1 !important;
     }}
 
     /* Top banner / Header styling */
     .main-header {{
-        background: linear-gradient(135deg, {BRAND_PURPLE_DARK} 0%, {BRAND_PURPLE} 55%, {BRAND_PURPLE_LIGHT} 100%);
+        background: linear-gradient(135deg, #3A295E 0%, {BRAND_PURPLE} 60%, #7460A8 100%);
         padding: 1.6rem 2rem;
         border-radius: 16px;
         color: white;
@@ -70,30 +76,30 @@ CUSTOM_CSS = f"""
 
     .main-header h1, [data-testid="stHeader"] h1, .stMarkdown .main-header h1 {{
         font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif !important;
-        color: {BRAND_GREEN} !important;
-        -webkit-text-fill-color: {BRAND_GREEN} !important;
+        color: #BBE068 !important;
+        -webkit-text-fill-color: #BBE068 !important;
         font-size: 2.1rem !important;
         font-weight: 800 !important;
         margin: 0 !important;
         letter-spacing: -0.02em !important;
-        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     }}
 
     .main-header p {{
-        color: rgba(255, 255, 255, 0.9) !important;
+        color: #FFFFFF !important;
         margin: 0.3rem 0 0 0 !important;
         font-size: 0.95rem;
     }}
 
-    .badge-status {{
-        background: {BRAND_GREEN};
-        color: {BRAND_PURPLE_DARK};
+    .main-header .badge-status, .badge-status {{
+        background: #B4DA62;
+        color: {TEXT_DARK} !important;
         backdrop-filter: blur(8px);
         padding: 0.4rem 0.9rem;
         border-radius: 20px;
         font-size: 0.85rem;
         font-weight: 700;
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.55);
     }}
 
     /* KPI Metric Cards */
@@ -150,9 +156,9 @@ CUSTOM_CSS = f"""
     }}
 
     .kpi-subtitle {{
-        font-size: 0.8rem;
-        color: {BRAND_GREEN_DARK};
-        font-weight: 600;
+        font-size: 0.82rem;
+        color: {TEXT_GREEN_DARK} !important;
+        font-weight: 700;
     }}
 
     /* Section Cards */
@@ -185,16 +191,19 @@ CUSTOM_CSS = f"""
     /* LGPD Privacy Warning Banner */
     .privacy-active-banner {{
         background: #F1F8E4;
-        border: 1px solid {BRAND_GREEN};
+        border: 1px solid {BRAND_GREEN_DARK};
         border-radius: 10px;
         padding: 0.75rem 1rem;
-        color: {BRAND_GREEN_DARK};
+        color: #2E4710 !important;
         font-weight: 600;
         font-size: 0.9rem;
         margin-bottom: 1rem;
         display: flex;
         align-items: center;
         gap: 0.5rem;
+    }}
+    .privacy-active-banner b, .privacy-active-banner span {{
+        color: #2E4710 !important;
     }}
 
     /* Sidebar tweaks */
@@ -254,15 +263,22 @@ CUSTOM_CSS = f"""
         border-radius: 8px !important;
     }}
 
-    /* Textos internos dentro dos seletores e inputs */
+    /* Textos internos e placeholders dentro dos seletores e inputs */
     [data-baseweb="select"] span,
     [data-baseweb="select"] p,
     [data-baseweb="select"] div,
     [data-baseweb="input"] input,
     [data-testid="stDateInput"] input {{
-        color: {BRAND_PURPLE_DARK} !important;
-        -webkit-text-fill-color: {BRAND_PURPLE_DARK} !important;
+        color: {TEXT_DARK} !important;
+        -webkit-text-fill-color: {TEXT_DARK} !important;
         font-weight: 600 !important;
+    }}
+    input::placeholder,
+    textarea::placeholder,
+    [data-baseweb="select"] [class*="placeholder"] {{
+        color: #5A4785 !important;
+        -webkit-text-fill-color: #5A4785 !important;
+        opacity: 1 !important;
     }}
 
     /* Ícone de seta e calendário */
@@ -459,10 +475,10 @@ CUSTOM_CSS = f"""
     }}
 
     /* =================================================================
-       Gráficos Plotly: Garante que TODOS os textos (eixos, ticks,
-       rótulos, títulos e legendas) fiquem em roxo escuro legível.
+       Gráficos Plotly: Garante legibilidade de eixos, títulos, legendas e
+       barra de cores sem sobrescrever o contraste automático dentro de fatias
+       de gráficos de pizza/rosca.
        ================================================================= */
-    .js-plotly-plot .plotly text,
     .js-plotly-plot .g-title text,
     .js-plotly-plot .xtitle text,
     .js-plotly-plot .ytitle text,
@@ -470,10 +486,11 @@ CUSTOM_CSS = f"""
     .js-plotly-plot .ytick text,
     .js-plotly-plot .legendtext,
     .js-plotly-plot .legendtitletext,
-    .js-plotly-plot .pielabel text,
+    .js-plotly-plot .cbaxis text,
+    .js-plotly-plot .cbtitle text,
     .js-plotly-plot .annotation-text {{
-        fill: {BRAND_PURPLE_DARK} !important;
-        color: {BRAND_PURPLE_DARK} !important;
+        fill: {TEXT_DARK} !important;
+        color: {TEXT_DARK} !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
     }}
@@ -674,9 +691,14 @@ def apply_chart_theme(fig, left_margin=None, bottom_margin=None, top_margin=None
     )
     fig.update_layout(
         autosize=True,
-        font=dict(family='Plus Jakarta Sans, Segoe UI, sans-serif', color=BRAND_PURPLE_DARK, size=12),
+        font=dict(family='Plus Jakarta Sans, Segoe UI, sans-serif', color=TEXT_DARK, size=12),
         legend=dict(
-            font=dict(family='Plus Jakarta Sans, Segoe UI, sans-serif', color=BRAND_PURPLE_DARK, size=12)
+            font=dict(family='Plus Jakarta Sans, Segoe UI, sans-serif', color=TEXT_DARK, size=12)
+        ),
+        hoverlabel=dict(
+            bgcolor='#FFFFFF',
+            bordercolor=BRAND_PURPLE,
+            font=dict(family='Plus Jakarta Sans, Segoe UI, sans-serif', color=TEXT_DARK, size=12)
         )
     )
 
@@ -693,7 +715,15 @@ def apply_chart_theme(fig, left_margin=None, bottom_margin=None, top_margin=None
     fig.update_layout(margin=margins, autosize=True)
 
     try:
-        fig.update_traces(selector=dict(type='bar'), cliponaxis=False)
+        fig.update_traces(
+            selector=dict(type='bar'),
+            cliponaxis=False,
+            textfont=dict(color=TEXT_DARK, family='Plus Jakarta Sans, Segoe UI, sans-serif')
+        )
+        fig.update_traces(
+            selector=dict(type='pie'),
+            outsidetextfont=dict(color=TEXT_DARK, family='Plus Jakarta Sans, Segoe UI, sans-serif', size=12)
+        )
         fig.update_traces(selector=dict(type='scatter'), cliponaxis=False)
     except Exception:
         pass
